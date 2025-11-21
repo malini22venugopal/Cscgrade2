@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Quiz App</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #007bff; /* Blue background */
+            margin: 0;
+            color: white; /* Changed text color for better contrast */
+        }
+
+        .quiz-container {
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            color: #333; /* Darker text inside the container */
+        }
+
+        .question-text {
+            font-size: 32px; /* 32 size font */
+            margin-bottom: 20px;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background-color: #e9e9e9;
+            border: 1px solid #ccc;
+            padding: 15px;
+            font-size: 1.2em;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background-color 0.2s, opacity 0.5s;
+            opacity: 0; /* Initially hidden for the one-by-one effect */
+            transform: translateY(10px);
+            animation: slideIn 0.5s forwards;
+        }
+        
+        @keyframes slideIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .option-btn:hover {
+            background-color: #ddd;
+        }
+
+        .option-btn.correct {
+            background-color: #a8e6cf; /* Light green */
+            border-color: #6bcc8c;
+        }
+
+        .option-btn.incorrect {
+            background-color: #ffb3ba; /* Light red */
+            border-color: #f58d97;
+        }
+
+        #result {
+            margin-top: 20px;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        #next-btn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: #0056b3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+
+        #next-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <h2 class="question-text"></h2>
+        <div class="options-container"></div>
+        <div id="result"></div>
+        <button id="next-btn" disabled>Next Question</button>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "an example of input device is",
+                options: ["keyboard", "monitor", "printer"],
+                answer: "keyboard"
+            },
+            {
+                question: "the process cycle of computer is ?",
+                options: ["PPO", "process", "IPO"],
+                answer: "IPO"
+            },
+            {
+                question: "i resemble a tv screen ?",
+                options: ["printer", "monitor", "phone"],
+                answer: "monitor"
+            },
+            {
+                question: "What do you need to play a game on the computer ?",
+                options: ["joystick", "monitor", "mouse"],
+                answer: "joystick"
+            },
+            {
+                question: "What will you use to listen to a song on the computer ?",
+                options: ["mouse", "monitor", "speaker"],
+                answer: "speaker"
+            },
+            {
+                question: "The work done on the input by the CPU is called?",
+                options: ["input", "process", "output"],
+                answer: "process"
+            },
+            {
+                question: "A ____________________ computer runs on battery.",
+                options: ["laptop", "desktop", "pda"],
+                answer: "laptop"
+            },
+            {
+                question: "A _____ is powerful as laptop",
+                options: ["pda", "desktop", "tablet"],
+                answer: "tablet"
+            },
+            {
+                question: "the computer in your school is called ?",
+                options: ["notebook", "desktop", "tablet"],
+                answer: "desktop"
+            },
+            {
+                question: "A key used to move cursor  in different direction ?",
+                options: ["shift", "arrow key"],
+                answer: "arrow key"
+            },
+            {
+                question: "a key used to cancel any program that is running ?",
+                options: ["F1", "Esc key"],
+                answer: "Esc key"
+            },
+            {
+                question: "A key used to move the cursor to end of the line?",
+                options: ["Home key", "End key"],
+                answer: "End key"
+            },
+            {
+                question: "Help key?",
+                options: ["F1", "F4"],
+                answer: "F1"
+            },
+            {
+                question: "Toggle key ?",
+                options: ["Numlock key", "page up key"],
+                answer: "Numlock key"
+            },
+            {
+                question: "we can use the ____ key to scroll up the page?",
+                options: ["home key", "page up"],
+                answer: "page up"
+            },
+            {
+                question: "there are ____ shift keys?",
+                options: ["two", "three"],
+                answer: "two"
+            },
+            {
+                question: "Esc key is found in top _____ corner of the keyboard ?",
+                options: ["left", "right"],
+                answer: "left"
+            },
+            {
+                question: "A key used to bring cursor the beginning of the line?",
+                options: ["home", "end"],
+                answer: "home"
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0; // Initialize the score
+        const questionElement = document.querySelector('.question-text');
+        const optionsContainer = document.querySelector('.options-container');
+        const resultElement = document.getElementById('result');
+        const nextButton = document.getElementById('next-btn');
+
+        // Function to shuffle an array (Fisher-Yates algorithm)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Shuffle the questions array when the page loads
+        const shuffledQuestions = shuffleArray(questions);
+
+        function showQuestion(question) {
+            questionElement.textContent = question.question;
+            optionsContainer.innerHTML = '';
+            resultElement.textContent = '';
+            nextButton.disabled = true;
+
+            // Also shuffle the options for each question
+            const shuffledOptions = shuffleArray([...question.options]);
+
+            shuffledOptions.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('option-btn');
+                button.style.animationDelay = `${index * 0.5}s`; // Stagger the animation
+                button.addEventListener('click', () => selectOption(button, option, question.answer));
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function selectOption(selectedButton, selectedOption, answer) {
+            document.querySelectorAll('.option-btn').forEach(btn => btn.disabled = true);
+            nextButton.disabled = false;
+
+            if (selectedOption.trim() === answer.trim()) {
+                resultElement.textContent = "Correct! ✅";
+                resultElement.style.color = "green";
+                selectedButton.classList.add('correct');
+                score++; // Increment score for a correct answer
+            } else {
+                resultElement.textContent = "Incorrect! ❌";
+                resultElement.style.color = "red";
+                selectedButton.classList.add('incorrect');
+                document.querySelectorAll('.option-btn').forEach(btn => {
+                    if (btn.textContent.trim() === answer.trim()) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < shuffledQuestions.length) {
+                showQuestion(shuffledQuestions[currentQuestionIndex]);
+            } else {
+                // Show the final score
+                questionElement.textContent = "Quiz Complete! 🎉";
+                optionsContainer.innerHTML = '';
+                resultElement.textContent = `Your final score is: ${score} out of ${shuffledQuestions.length}`;
+                resultElement.style.color = "black";
+                nextButton.style.display = 'none';
+            }
+        }
+
+        nextButton.addEventListener('click', nextQuestion);
+
+        // Start the quiz with the first shuffled question
+        showQuestion(shuffledQuestions[currentQuestionIndex]);
+    </script>
+</body>
+</html>
